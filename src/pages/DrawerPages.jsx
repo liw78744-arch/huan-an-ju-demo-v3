@@ -135,15 +135,8 @@ export default function DrawerPage() {
     },
     help: {
       title: "使用說明",
-      subtitle: "快速了解換安居操作方式",
-      extra: [
-        "如何新增物品",
-        "如何設定提醒",
-        "如何查看場域位置",
-        "如何完成檢查",
-        "如何管理群組與成員",
-        "狀態顏色說明：紅色高風險、橙色即將到期、綠色正常、灰色待補資料"
-      ]
+      subtitle: "快速了解換安居的主要操作方式",
+      custom: <HelpCenter />
     },
     feedback: {
       title: "聯絡／回饋",
@@ -233,32 +226,61 @@ function ActionGrid({ actions, routes = {} }) {
 
 function NotificationCenter({ navigate }) {
   const notes = [
-    ["高風險提醒", "瓦斯軟管已超過建議檢查週期", "gas-hose-001"],
-    ["高風險提醒", "延長線位於潮濕區域，建議盡快檢查", "extension-cord-001"],
-    ["即將到期提醒", "住宅用火災警報器即將到達檢查日期", "smoke-alarm-001"],
-    ["群組任務提醒", "媽媽已完成急救箱檢查", "first-aid-001"]
+    { type: "高風險提醒", name: "瓦斯軟管", text: "已超過建議檢查週期", time: "今天 20:49", id: "gas-hose-001", tone: "danger" },
+    { type: "高風險提醒", name: "延長線", text: "位於潮濕區域，建議盡快檢查", time: "今天 19:10", id: "extension-cord-001", tone: "danger" },
+    { type: "即將到期提醒", name: "住宅用火災警報器", text: "即將到達檢查日期", time: "今天 14:35", id: "smoke-alarm-001", tone: "warning" },
+    { type: "群組任務提醒", name: "急救箱", text: "媽媽已完成急救箱檢查", time: "昨天 18:20", id: "first-aid-001", tone: "normal" },
+    { type: "系統通知", name: "換安居", text: "資料完整度檢查已更新", time: "昨天 09:00", id: "pipe-data-001", tone: "system" }
   ];
+  const tabs = ["高風險提醒", "即將到期提醒", "群組任務提醒", "系統通知"];
+  const [activeTab, setActiveTab] = useState("高風險提醒");
+  const filteredNotes = notes.filter((note) => note.type === activeTab);
+
   return (
-    <>
-      <div className="drawer-tags">
-        {["高風險提醒", "即將到期提醒", "群組任務提醒", "系統通知"].map((item) => <span key={item}>{item}</span>)}
+    <div className="notification-page">
+      <div className="notification-tabs" role="tablist" aria-label="通知分類">
+        {tabs.map((item) => (
+          <button className={item === activeTab ? "active" : ""} key={item} onClick={() => setActiveTab(item)}>{item}</button>
+        ))}
       </div>
-      <div className="check-list">
-        {notes.map(([type, text, id]) => (
-          <article className="check-item" key={text}>
-            <div className="check-copy">
-              <strong>{type}</strong>
-              <p>{text}</p>
+
+      <div className="notification-list">
+        {filteredNotes.map((note) => (
+          <article className={`notification-card ${note.tone}`} key={`${note.type}-${note.name}`}>
+            <i className="notification-dot" />
+            <div className="notification-main">
+              <span>{note.type}</span>
+              <strong>{note.name}</strong>
+              <p>{note.text}</p>
+              <small>{note.time}</small>
             </div>
-            <div className="check-actions">
-              <button onClick={() => navigate(`/items/${id}`)}>查看詳情</button>
+            <div className="notification-actions">
+              <button onClick={() => navigate(`/items/${note.id}`)}>查看詳情</button>
               <button>標示為已讀</button>
-              <button onClick={() => navigate(`/space?focus=${id}`)}>前往設備</button>
+              <button onClick={() => navigate(`/items/${note.id}`)}>前往設備</button>
             </div>
           </article>
         ))}
       </div>
-    </>
+    </div>
+  );
+}
+
+function HelpCenter() {
+  const helpItems = ["如何新增物品", "如何設定提醒", "如何查看場域位置", "如何完成檢查", "如何管理群組成員"];
+  return (
+    <div className="help-page">
+      <label className="search-box help-search">
+        <input placeholder="搜尋使用說明" />
+      </label>
+      <section className="help-card">
+        <h2>常用操作</h2>
+        <div className="help-grid">
+          {helpItems.map((item) => <button key={item}>{item}</button>)}
+        </div>
+        <p>狀態顏色說明：紅色為高風險、橙色為即將到期、綠色為正常、灰色為待補資料</p>
+      </section>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Bell,
@@ -39,7 +39,7 @@ import {
 import "./styles.css";
 import { guideCatalog, items as safetyItems, maintenancePendingSummary } from "./data/items.js";
 import StatusItemListPage from "./pages/StatusItemListPage.jsx";
-import ItemDetailRoutePage from "./pages/ItemDetailPage.jsx";
+import ItemDetailRoutePage, { ItemHistoryPage } from "./pages/ItemDetailPage.jsx";
 import SpacePage from "./pages/SpacePage.jsx";
 import {
   CheckReportPage,
@@ -78,8 +78,9 @@ const guideItems = [
 const tabs = [
   { key: "overview", label: "總覽", icon: Shield },
   { key: "space", label: "場域", icon: Map },
-  { key: "records", label: "維護記錄", icon: FileText },
-  { key: "guide", label: "維修圖鑑", icon: BookOpen },
+  { key: "records", label: "維修紀錄", icon: FileText },
+  { key: "members", label: "群組成員", icon: Users },
+  { key: "guide", label: "維修提醒", icon: Bell },
   { key: "settings", label: "設定", icon: Settings }
 ];
 
@@ -299,16 +300,17 @@ function App() {
               onOpenDevice={openDetail}
               onFocusDevice={(id) => openMain("space", id)}
               onOpenStatus={openStatus}
-              onOpenRisks={() => navigate("/risks")}
+              onOpenRisks={() => navigate("/pending-tasks")}
               onOpenSummary={() => navigate("/summary")}
               onStartCheck={openCheck}
             />
           }
         />
         <Route
-          path="/risks"
-          element={<RiskListPage items={devices} onViewLocation={(id) => openMain("space", id)} onOpenItem={openDetail} />}
+          path="/pending-tasks"
+          element={<RiskListPage items={devices} onViewLocation={(id) => openMain("space", id)} onOpenItem={openDetail} onStartCheck={openCheck} />}
         />
+        <Route path="/risks" element={<Navigate to="/pending-tasks" replace />} />
         <Route path="/check/:id" element={<CheckReportPage items={devices} />} />
         <Route path="/summary" element={<SafetySummaryPage items={devices} />} />
         <Route path="/complete/:id" element={<CompleteDataPage items={devices} />} />
@@ -329,10 +331,10 @@ function App() {
           element={
             <ItemDetailRoutePage
               items={devices}
-              onViewLocation={(id) => openMain("space", id)}
             />
           }
         />
+        <Route path="/items/:id/records" element={<ItemHistoryPage items={devices} />} />
         <Route
           path="/space"
           element={
@@ -355,6 +357,10 @@ function App() {
         />
         <Route path="/members" element={<MembersPage />} />
         <Route path="/guide" element={<GuidePage />} />
+        <Route
+          path="/guide/category/:category"
+          element={<MaintenanceCategoryPage items={devices} onOpenItem={openDetail} onViewLocation={(id) => openMain("space", id)} />}
+        />
         <Route path="/guide/:id" element={<GuideDetailPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/:section" element={<SettingsDetailPage />} />
@@ -470,7 +476,7 @@ function routeForTab(tab) {
 function tabFromPath(pathname, fallback) {
   const tab = pathname.split("/")[1];
   if (["space", "records", "members", "guide", "settings"].includes(tab)) return tab;
-  if (pathname === "/" || pathname.startsWith("/status") || pathname.startsWith("/items")) return "overview";
+  if (pathname === "/" || pathname.startsWith("/status") || pathname.startsWith("/items") || pathname.startsWith("/pending-tasks") || pathname.startsWith("/risks")) return "overview";
   return fallback;
 }
 
@@ -628,20 +634,14 @@ function OverviewPage({ devices, onOpenStatus, onOpenRisks, onOpenSummary, onFoc
             <p>仍有高風險設備需要處理</p>
           </div>
           <div className="score-actions">
-            <button onClick={onOpenRisks}>查看全部風險</button>
+            <button onClick={onOpenRisks}>查看待處理任務</button>
             <button onClick={onOpenSummary}>查看安全摘要</button>
           </div>
         </article>
-        <div className="mini-metrics">
-          <span>高風險 {counts.danger} 項</span>
-          <span>即將到期 {counts.warning} 項</span>
-          <span>正常 {counts.safe} 項</span>
-          <span>待補資料 {counts.missing + counts.unknown} 項</span>
-        </div>
         <div className="status-list compact-status">
-          <StatusCard count={counts.danger} title="個物品超級危險" desc="點擊查看紅色高風險待檢查物品" icon={TriangleAlert} tone="danger" onClick={() => onOpenStatus("danger")} />
-          <StatusCard count={counts.warning} title="個物品需要注意" desc="點擊查看橙色即將到期物品" icon={Clock} tone="warn" onClick={() => onOpenStatus("warning")} />
-          <StatusCard count={counts.safe} title="個物品相當安全" desc="點擊查看目前仍在建議週期內的物品" icon={ShieldCheck} tone="safe" onClick={() => onOpenStatus("safe")} />
+          <StatusCard count={counts.danger} title="個物品超級危險" desc="點擊查看待處理任務" icon={TriangleAlert} tone="danger" onClick={onOpenRisks} />
+          <StatusCard count={counts.warning} title="個物品需要注意" desc="點擊查看待處理任務" icon={Clock} tone="warn" onClick={onOpenRisks} />
+          <StatusCard count={counts.safe} title="個物品相當安全" desc="點擊查看待處理任務" icon={ShieldCheck} tone="safe" onClick={onOpenRisks} />
         </div>
       </section>
       <section className="task-section">
@@ -650,7 +650,7 @@ function OverviewPage({ devices, onOpenStatus, onOpenRisks, onOpenSummary, onFoc
             <h2>今日待處理任務</h2>
             <p>先完成高風險與資料待補項目</p>
           </div>
-          <button className="text-action" onClick={onOpenRisks}>全部</button>
+          <button className="text-action" onClick={onOpenRisks}>查看全部</button>
         </div>
         <div className="check-list">
           {taskItems.map((item) => (
@@ -997,7 +997,7 @@ function RecordsPage() {
   return (
     <div className="page">
       <header className="page-title">
-        <h1>維護記錄</h1>
+        <h1>維修紀錄</h1>
       </header>
       <div className="record-list">
         {categories.map(({ title, desc, icon: Icon }) => {
@@ -1054,34 +1054,40 @@ function MembersPage() {
 
 function GuidePage() {
   const navigate = useNavigate();
-  const [activeFilter, setActiveFilter] = useState("全部");
-  const filters = ["全部", "瓦斯安全", "消防安全", "用電安全", "急救健康", "生活耗材", "租屋設備"];
-  const filteredItems = activeFilter === "全部" ? guideCatalog : guideCatalog.filter((item) => item.category === activeFilter);
+  const reminderCategories = [
+    { title: "瓦斯安全", desc: "瓦斯軟管、瓦斯爐、熱水器管線提醒", icon: FlameKindling, routeCategory: "瓦斯安全" },
+    { title: "消防安全", desc: "滅火器、住警器、緊急照明提醒", icon: ShieldCheck, routeCategory: "消防安全" },
+    { title: "用電安全", desc: "延長線、插座與大型電器提醒", icon: Zap, routeCategory: "用電安全" },
+    { title: "急救與藥品", desc: "急救箱、常備藥品與消毒用品提醒", icon: Heart, routeCategory: "急救健康" },
+    { title: "其他居家設備", desc: "濾芯、電池、租屋設備與生活耗材提醒", icon: Home, routeCategory: "生活耗材" }
+  ];
+
   return (
-    <div className="page guide-page">
+    <div className="page">
       <header className="page-title">
-        <h1>維修圖鑑</h1>
+        <h1>維修提醒</h1>
+        <p>依照安全類別查看提醒內容。</p>
       </header>
-      <label className="search-box">
-        <Search size={18} />
-        <input placeholder="搜尋物品或關鍵字" />
-      </label>
-      <div className="filter-scroll">
-        {filters.map((filter) => <button className={filter === activeFilter ? "selected" : ""} key={filter} onClick={() => setActiveFilter(filter)}>{filter}</button>)}
-      </div>
-      <div className="scroll-hint"><span /><strong /></div>
-      <div className="guide-grid">
-        {filteredItems.map(({ id, name, category, desc, days }) => (
-          <article className="guide-card" key={id} onClick={() => navigate(`/guide/${encodeURIComponent(id)}`)}>
-            <div className="guide-image"><TriangleAlert size={43} /></div>
-            <div className="guide-copy">
-              <h2>{name}</h2>
-              <span>{category}</span>
-              <p>{desc}</p>
-              <small><Clock size={13} />建議每 {days} 天檢查</small>
-            </div>
-          </article>
-        ))}
+      <section className="detail-card reminder-logic-card">
+        <h2>頁面定位</h2>
+        <p>維修提醒是分類入口頁；若要集中查看所有未辦項目，請從總覽進入待處理任務。</p>
+        <button className="outline-action" onClick={() => navigate("/pending-tasks")}>查看待處理任務</button>
+      </section>
+      <div className="record-list">
+        {reminderCategories.map(({ title, desc, icon: Icon, routeCategory }) => {
+          const pendingCount = maintenancePendingSummary[routeCategory]?.total || 0;
+          return (
+            <button className={`list-row ${pendingCount ? "has-pending" : ""}`} key={title} onClick={() => navigate(`/guide/category/${encodeURIComponent(routeCategory)}`)}>
+              <span className="row-icon"><Icon size={21} /></span>
+              <span className="row-copy">
+                <strong>{title}</strong>
+                <small>{desc}</small>
+              </span>
+              {pendingCount > 0 && <span className="pending-badge">{pendingCount > 99 ? "99+" : pendingCount}</span>}
+              <ChevronRight size={20} />
+            </button>
+          );
+        })}
       </div>
     </div>
   );

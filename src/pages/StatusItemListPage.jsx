@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { statusConfig } from "../data/items.js";
 
-export default function StatusItemListPage({ items, onViewLocation }) {
+export default function StatusItemListPage({ items }) {
   const navigate = useNavigate();
   const { status = "danger" } = useParams();
   const config = statusConfig[status] || statusConfig.danger;
@@ -28,10 +28,11 @@ export default function StatusItemListPage({ items, onViewLocation }) {
             <div className="check-copy">
               <strong>{item.name}</strong>
               <p>{item.location}</p>
+              <small>風險提醒：{item.riskReason}</small>
               <small>下次檢查：{item.nextCheckDate}</small>
             </div>
             <div className="check-actions">
-              <button onClick={() => onViewLocation(item.id)}>查看位置</button>
+              <button onClick={() => navigate(`/check/${item.id}`)}>檢查</button>
               <button onClick={() => navigate(`/items/${item.id}`)}>查看詳情</button>
             </div>
           </article>

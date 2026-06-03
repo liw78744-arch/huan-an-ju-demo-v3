@@ -22,30 +22,59 @@ const maintenanceFallback = {
   ]
 };
 
-export function RiskListPage({ items, onViewLocation, onOpenItem }) {
+const checkTemplates = {
+  "瓦斯軟管": ["表面是否龜裂", "是否變硬或變色", "接頭是否鬆脫", "是否靠近高溫物品", "是否有瓦斯異味"],
+  "延長線": ["外皮是否破損", "是否有焦黑痕跡", "是否過度彎折", "是否長期過載", "是否位於潮濕區域附近"],
+  "滅火器": ["壓力錶是否正常", "外觀是否鏽蝕", "是否超過有效期限", "放置位置是否明顯", "是否容易拿取"],
+  "住宅用火災警報器": ["是否可正常測試", "是否有灰塵遮蔽", "電池是否需要更換", "是否固定牢靠", "安裝位置是否正確"]
+};
+
+export function RiskListPage({ items, onViewLocation, onOpenItem, onStartCheck }) {
   const navigate = useNavigate();
+  const [activeFilter, setActiveFilter] = useState("全部");
+  const filters = ["全部", "逾期", "即將到期", "待檢查", "已安排"];
+  const getTaskState = (item) => {
+    if (item.status === "danger") return "逾期";
+    if (item.status === "warning") return "即將到期";
+    if (["missing", "unknown"].includes(item.status)) return "待檢查";
+    return "已安排";
+  };
   const riskItems = items.filter((item) => ["danger", "warning", "missing", "unknown"].includes(item.status));
+  const filteredItems = riskItems.filter((item) => activeFilter === "全部" || getTaskState(item) === activeFilter);
 
   return (
     <div className="page">
       <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
       <header className="page-title">
-        <h1>風險提醒</h1>
-        <p>優先處理高風險、即將到期與資料待補的物品。</p>
+        <h1>待處理任務</h1>
+        <p>依風險程度排序，優先處理高風險項目。</p>
       </header>
+      <div className="status-filter-row">
+        {filters.map((filter) => (
+          <button
+            className={activeFilter === filter ? "active" : ""}
+            key={filter}
+            onClick={() => setActiveFilter(filter)}
+          >
+            {filter}
+          </button>
+        ))}
+      </div>
       <div className="risk-list">
-        {riskItems.map((item) => (
+        {filteredItems.map((item) => (
           <article className={`risk-card ${statusConfig[item.status]?.className || "unknown"}`} key={item.id}>
             <div>
               <strong>{item.name}</strong>
               <p>位置：{item.location}</p>
-              <span>{statusConfig[item.status]?.label || "待補資料"}：{item.riskReason}</span>
+              <span>風險原因：{item.riskReason}</span>
               <small>下次檢查：{item.nextCheckDate}</small>
+              <i className={`task-status-label ${statusConfig[item.status]?.className || "unknown"}`}>
+                {getTaskState(item)}
+              </i>
             </div>
             <div className="risk-actions">
-              <button onClick={() => onViewLocation(item.id)}>查看位置</button>
+              <button onClick={() => onStartCheck(item.id)}>檢查</button>
               <button onClick={() => onOpenItem(item.id)}>查看詳情</button>
-              <button onClick={() => navigate("/tasks")}>指派任務</button>
             </div>
           </article>
         ))}
@@ -59,38 +88,28 @@ export function CheckReportPage({ items }) {
   const { id } = useParams();
   const item = items.find((entry) => entry.id === id) || items[0];
   const [done, setDone] = useState(false);
-  const checks = ["外觀沒有破損", "接頭或插頭穩固", "位置容易檢查", "已拍照留存"];
-
-  if (done) {
-    return (
-      <div className="page">
-        <header className="success-panel">
-          <h1>檢查完成</h1>
-          <p>已更新物品狀態，並建立一筆維護紀錄。</p>
-        </header>
-        <button className="primary-action save-item-action" onClick={() => navigate("/")}>回到總覽</button>
-        <button className="outline-action" onClick={() => navigate(`/records/${encodeURIComponent(item.category)}`)}>查看紀錄</button>
-        <button className="outline-action" onClick={() => navigate("/risks")}>繼續檢查下一項</button>
-      </div>
-    );
-  }
+  const checks = checkTemplates[item.name] || item.suggestions || ["外觀是否正常", "位置是否容易檢查", "是否需要更換", "是否已拍照留存"];
 
   return (
     <div className="page">
       <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
       <header className="page-title">
-        <h1>檢查回報</h1>
+        <h1>檢查</h1>
         <p>{item.name} ・ {item.location}</p>
       </header>
       <section className="detail-card">
-        <h2>目前狀態</h2>
-        <div className="segmented-options">
-          {["正常", "需注意", "已損壞", "已更換", "無法確認"].map((label) => <button key={label}>{label}</button>)}
+        <h2>目前位置確認</h2>
+        <p>目前位置：{item.location}</p>
+        <div className="two-action-row">
+          <button className="outline-action" onClick={() => window.alert("已確認目前位置正確。")}>位置正確</button>
+          <button className="outline-action" onClick={() => navigate(`/space?focus=${item.id}`)}>移動位置</button>
         </div>
       </section>
       <section className="detail-card">
-        <h2>上傳照片</h2>
-        <button className="upload-box">＋ 選擇或拍攝照片</button>
+        <h2>檢查狀態選擇</h2>
+        <div className="segmented-options">
+          {["正常", "需注意", "已損壞", "已更換", "無法確認"].map((label) => <button key={label}>{label}</button>)}
+        </div>
       </section>
       <section className="detail-card">
         <h2>檢查項目</h2>
@@ -99,16 +118,40 @@ export function CheckReportPage({ items }) {
         </div>
       </section>
       <section className="detail-card">
-        <h2>備註與提醒</h2>
+        <h2>編輯／補齊資料</h2>
+        <label className="field-label compact-label">上次檢查日期</label>
+        <input className="text-field app-field" type="date" defaultValue={item.lastCheckDate?.match(/^\d{4}-\d{2}-\d{2}$/) ? item.lastCheckDate : "2026-06-03"} />
+        <label className="field-label compact-label">下次提醒日期</label>
+        <input className="text-field app-field" type="date" defaultValue={item.nextCheckDate?.match(/^\d{4}-\d{2}-\d{2}$/) ? item.nextCheckDate : "2026-07-01"} />
+        <label className="field-label compact-label">負責人</label>
+        <select className="text-field app-field" defaultValue={item.owner || "我"}>
+          <option>我</option>
+          <option>媽媽</option>
+          <option>室友 A</option>
+          <option>房東</option>
+        </select>
+        <label className="field-label compact-label">型號</label>
+        <input className="text-field app-field" placeholder="例如 GH-365" />
+        <label className="field-label compact-label">收據</label>
+        <button className="upload-box">＋ 上傳收據</button>
+        <label className="field-label compact-label">照片</label>
+        <button className="upload-box">＋ 選擇或拍攝照片</button>
+        <label className="field-label compact-label">備註</label>
         <textarea className="note-field" placeholder="輸入檢查備註" />
-        <input className="text-field app-field" type="date" defaultValue="2026-07-01" />
       </section>
-      <section className="detail-card">
-        <h2>指派任務</h2>
-        <p>可將後續檢查交給我、媽媽、室友 A 或房東，並由管理者確認。</p>
-        <button className="outline-action" onClick={() => navigate("/tasks")}>查看任務中心</button>
-      </section>
-      <button className="primary-action save-item-action" onClick={() => setDone(true)}>完成檢查</button>
+      <button className="primary-action save-item-action" onClick={() => setDone(true)}>完成檢查並建立紀錄</button>
+      {done && (
+        <div className="modal-backdrop">
+          <article className="modal-card">
+            <h2>已完成檢查</h2>
+            <p>已完成檢查，並新增一筆維護紀錄。</p>
+            <div className="modal-actions">
+              <button className="outline-action" onClick={() => navigate(`/items/${item.id}/records`)}>查看紀錄</button>
+              <button className="primary-action" onClick={() => navigate("/pending-tasks")}>回到待處理任務</button>
+            </div>
+          </article>
+        </div>
+      )}
     </div>
   );
 }
