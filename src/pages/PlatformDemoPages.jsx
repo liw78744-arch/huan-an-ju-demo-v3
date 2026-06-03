@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { completenessByItem, futureFeatures, tasks } from "../data/demoFeatures.js";
 import { statusConfig } from "../data/items.js";
 
@@ -29,7 +30,7 @@ export function SafetySummaryPage({ items }) {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>房屋安全摘要</h1>
         <p>整合家庭設備、提醒、紀錄與成員分工，讓交接與檢修更清楚。</p>
@@ -110,7 +111,7 @@ export function CompleteDataPage({ items }) {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>一鍵補齊資料</h1>
         <p>{item.name} 的缺漏資料會先存成 Demo 表單，不需要串接後端。</p>
@@ -140,7 +141,7 @@ export function TaskCenterPage() {
   const navigate = useNavigate();
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>任務指派與確認</h1>
         <p>追蹤家庭成員、房東與室友的安全檢查任務。</p>
@@ -171,7 +172,7 @@ export function TaskDetailPage() {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>{task.title}</h1>
         <p>{task.owner} · {task.status}</p>
@@ -212,7 +213,7 @@ export function FutureFeaturesPage() {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>未來功能</h1>
         <p>以下功能為 Coming Soon，第一版 Demo 仍以安全紀錄、提醒、資料完整度與任務協作為主。</p>

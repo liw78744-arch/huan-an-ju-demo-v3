@@ -78,7 +78,7 @@ const guideItems = [
 const tabs = [
   { key: "overview", label: "總覽", icon: Shield },
   { key: "space", label: "場域", icon: Map },
-  { key: "records", label: "維修紀錄", icon: FileText },
+  { key: "records", label: "紀錄", icon: FileText },
   { key: "members", label: "群組成員", icon: Users },
   { key: "guide", label: "維修提醒", icon: Bell },
   { key: "settings", label: "設定", icon: Settings }
@@ -353,7 +353,7 @@ function App() {
         <Route path="/records" element={<RecordsPage />} />
         <Route
           path="/records/:category"
-          element={<MaintenanceCategoryPage items={devices} onOpenItem={openDetail} onViewLocation={(id) => openMain("space", id)} />}
+          element={<MaintenanceCategoryPage items={devices} onOpenItem={openDetail} onViewLocation={(id) => openMain("space", id)} recordsOnly />}
         />
         <Route path="/members" element={<MembersPage />} />
         <Route path="/guide" element={<GuidePage />} />
@@ -419,9 +419,7 @@ function NavigationDrawer({ open, onClose }) {
   const navigate = useNavigate();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const links = [
-    ["房屋安全摘要", "/summary"],
     ["未來功能", "/future"],
-    ["個人資訊", "/drawer/profile"],
     ["房子資訊", "/drawer/house"],
     ["家庭成員", "/drawer/members"],
     ["群組管理", "/drawer/group"],
@@ -439,14 +437,14 @@ function NavigationDrawer({ open, onClose }) {
     <>
       <div className={`drawer-backdrop ${open ? "open" : ""}`} onClick={onClose} />
       <aside className={`side-drawer ${open ? "open" : ""}`}>
-        <header className="drawer-header">
+        <button className="drawer-header drawer-profile-entry" onClick={() => go("/drawer/profile")} aria-label="開啟個人資訊">
           <span className="drawer-avatar">我</span>
           <div>
             <strong>我</strong>
             <p>管理者 ・ 目前群組：我家</p>
             <small>房屋名稱：自宅 A</small>
           </div>
-        </header>
+        </button>
         <nav className="drawer-menu">
           {links.map(([label, path]) => <button key={label} onClick={() => go(path)}>{label}</button>)}
           <button className="danger-text" onClick={() => setLogoutOpen(true)}>登出</button>
@@ -595,9 +593,8 @@ function GroupSuccessPage({ onBack, onEnter }) {
 
 function BackButton({ onClick }) {
   return (
-    <button className="back-button" onClick={onClick}>
+    <button className="back-button" onClick={onClick} aria-label="返回">
       <ArrowLeft size={20} />
-      返回
     </button>
   );
 }
@@ -617,7 +614,6 @@ function BottomNav({ active, onChange }) {
 
 function OverviewPage({ devices, onOpenStatus, onOpenRisks, onOpenSummary, onFocusDevice, onOpenDevice, onStartCheck, onAdd }) {
   const counts = countStatuses(devices);
-  const taskItems = devices.filter((device) => ["danger", "warning", "missing", "unknown"].includes(device.status)).slice(0, 4);
 
   return (
     <div className="page overview-page">
@@ -634,39 +630,13 @@ function OverviewPage({ devices, onOpenStatus, onOpenRisks, onOpenSummary, onFoc
             <p>仍有高風險設備需要處理</p>
           </div>
           <div className="score-actions">
-            <button onClick={onOpenRisks}>查看待處理任務</button>
             <button onClick={onOpenSummary}>查看安全摘要</button>
           </div>
         </article>
         <div className="status-list compact-status">
-          <StatusCard count={counts.danger} title="個物品超級危險" desc="點擊查看待處理任務" icon={TriangleAlert} tone="danger" onClick={onOpenRisks} />
-          <StatusCard count={counts.warning} title="個物品需要注意" desc="點擊查看待處理任務" icon={Clock} tone="warn" onClick={onOpenRisks} />
-          <StatusCard count={counts.safe} title="個物品相當安全" desc="點擊查看待處理任務" icon={ShieldCheck} tone="safe" onClick={onOpenRisks} />
-        </div>
-      </section>
-      <section className="task-section">
-        <div className="section-heading">
-          <div>
-            <h2>今日待處理任務</h2>
-            <p>先完成高風險與資料待補項目</p>
-          </div>
-          <button className="text-action" onClick={onOpenRisks}>查看全部</button>
-        </div>
-        <div className="check-list">
-          {taskItems.map((item) => (
-            <article className={`check-item ${statusMeta[item.status]?.className || "unknown"}`} key={item.id}>
-              <div className="check-copy">
-                <strong>{item.name}</strong>
-                <p>{item.location}</p>
-                <small>{item.riskReason}；下次檢查：{item.nextCheckDate}</small>
-              </div>
-              <div className="check-actions">
-                <button onClick={() => onFocusDevice(item.id)}>查看位置</button>
-                <button onClick={() => onOpenDevice(item.id)}>查看詳情</button>
-                <button onClick={() => onStartCheck(item.id)}>完成檢查</button>
-              </div>
-            </article>
-          ))}
+          <StatusCard count={counts.danger} title="個物品超級危險" desc="點擊查看紅色待處理" icon={TriangleAlert} tone="danger" onClick={() => onOpenStatus("danger")} />
+          <StatusCard count={counts.warning} title="個物品需要注意" desc="點擊查看橙色待處理" icon={Clock} tone="warn" onClick={() => onOpenStatus("warning")} />
+          <StatusCard count={counts.safe} title="個物品相當安全" desc="點擊查看安全物品" icon={ShieldCheck} tone="safe" onClick={() => onOpenStatus("safe")} />
         </div>
       </section>
       <button className="primary-action save-item-action" onClick={onAdd}>
@@ -993,23 +963,21 @@ function DeviceDetailPage({ device, devices, onBack, onMap }) {
 
 function RecordsPage() {
   const navigate = useNavigate();
-  const formatBadge = (count) => count > 99 ? "99+" : count;
   return (
     <div className="page">
       <header className="page-title">
-        <h1>維修紀錄</h1>
+        <h1>紀錄</h1>
+        <p>依類別查看檢查/維修紀錄。</p>
       </header>
       <div className="record-list">
         {categories.map(({ title, desc, icon: Icon }) => {
-          const pendingCount = maintenancePendingSummary[title]?.total || 0;
           return (
-            <button className={`list-row ${pendingCount ? "has-pending" : ""}`} key={title} onClick={() => navigate(`/records/${encodeURIComponent(title)}`)}>
+            <button className="list-row" key={title} onClick={() => navigate(`/records/${encodeURIComponent(title)}`)}>
               <span className="row-icon"><Icon size={21} /></span>
               <span className="row-copy">
                 <strong>{title}</strong>
                 <small>{desc}</small>
               </span>
-              {pendingCount > 0 && <span className="pending-badge" aria-label={`${pendingCount} 件未辦事件`}>{formatBadge(pendingCount)}</span>}
               <ChevronRight size={20} />
             </button>
           );
@@ -1068,11 +1036,6 @@ function GuidePage() {
         <h1>維修提醒</h1>
         <p>依照安全類別查看提醒內容。</p>
       </header>
-      <section className="detail-card reminder-logic-card">
-        <h2>頁面定位</h2>
-        <p>維修提醒是分類入口頁；若要集中查看所有未辦項目，請從總覽進入待處理任務。</p>
-        <button className="outline-action" onClick={() => navigate("/pending-tasks")}>查看待處理任務</button>
-      </section>
       <div className="record-list">
         {reminderCategories.map(({ title, desc, icon: Icon, routeCategory }) => {
           const pendingCount = maintenancePendingSummary[routeCategory]?.total || 0;
@@ -1099,26 +1062,30 @@ function SettingsPage() {
     <div className="page settings-page">
       <header className="page-title">
         <h1>設定</h1>
+        <p>調整帳號偏好、提醒規則與資料權限。</p>
       </header>
       <SettingsGroup title="帳號設定">
-        <SettingRow icon={UserRound} label="個人資料" onClick={() => navigate("/settings/profile")} />
-        <SettingRow icon={LogOut} label="登出" danger onClick={() => navigate("/settings/logout")} />
+        <SettingRow icon={UserRound} label="名稱、頭像與登入方式" onClick={() => navigate("/settings/account")} />
       </SettingsGroup>
       <SettingsGroup title="通知設定">
-        {["紅色高風險提醒", "橙色即將到期提醒", "檢查提醒", "群組任務提醒"].map((label) => (
+        {["高風險提醒", "即將到期提醒", "群組任務提醒"].map((label) => (
           <SettingRow icon={Bell} label={label} toggle key={label} onClick={() => navigate("/settings/notifications")} />
         ))}
       </SettingsGroup>
       <SettingsGroup title="群組設定">
-        <SettingRow icon={Users} label="目前群組　我" onClick={() => navigate("/settings/group")} />
-        <SettingRow icon={Plus} label="新增群組" onClick={() => navigate("/settings/new-group")} />
-        <SettingRow icon={LogIn} label="加入群組" onClick={() => navigate("/settings/join-group")} />
-        <SettingRow icon={RefreshCw} label="切換群組" onClick={() => navigate("/settings/switch-group")} />
-        <SettingRow icon={DoorOpen} label="離開群組" danger onClick={() => navigate("/settings/leave-group")} />
+        <SettingRow icon={Users} label="成員權限與邀請規則" onClick={() => navigate("/settings/group")} />
       </SettingsGroup>
-      <SettingsGroup title="未來功能">
-        <SettingRow icon={Search} label="條碼／QR Code 掃描新增物品　Coming Soon" onClick={() => navigate("/future")} />
-        <SettingRow icon={ShieldCheck} label="AI 照片判斷　Coming Soon" onClick={() => navigate("/future")} />
+      <SettingsGroup title="安全週期設定">
+        <SettingRow icon={Clock} label="各類物品預設檢查週期" onClick={() => navigate("/settings/safety-cycle")} />
+      </SettingsGroup>
+      <SettingsGroup title="顯示設定">
+        <SettingRow icon={Settings} label="語言、主題與字體大小" onClick={() => navigate("/settings/display")} />
+      </SettingsGroup>
+      <SettingsGroup title="資料設定">
+        <SettingRow icon={FileText} label="匯出紀錄、清除快取、刪除資料" onClick={() => navigate("/settings/data")} />
+      </SettingsGroup>
+      <SettingsGroup title="隱私與權限">
+        <SettingRow icon={Shield} label="照片、通知與資料使用權限" onClick={() => navigate("/settings/privacy")} />
       </SettingsGroup>
     </div>
   );

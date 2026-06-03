@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { statusConfig } from "../data/items.js";
 
 export default function StatusItemListPage({ items }) {
@@ -10,9 +11,7 @@ export default function StatusItemListPage({ items }) {
 
   return (
     <div className="page status-detail-page">
-      <button className="back-button" onClick={() => navigate(-1)}>
-        ← 返回
-      </button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>{config.title}</h1>
         <p>點選物品可以查看所在位置、檢查日期與詳細資料。</p>

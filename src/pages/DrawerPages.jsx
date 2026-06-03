@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 
 const members = [
   {
@@ -60,17 +61,8 @@ export default function DrawerPage() {
   const pages = {
     profile: {
       title: "個人資訊",
-      subtitle: "管理你的帳號與通知偏好",
-      rows: [
-        ["使用者名稱", "我"],
-        ["電子信箱", "user@example.com"],
-        ["手機號碼", "0912-345-678"],
-        ["身分角色", "管理者"],
-        ["所屬群組", "我家"],
-        ["通知語言", "繁體中文"],
-        ["建立帳號日期", "2026-06-01"]
-      ],
-      actions: ["編輯個人資料", "修改頭像", "修改密碼", "通知偏好設定", "查看我負責的項目"]
+      subtitle: "修改你的帳號顯示資料",
+      custom: <ProfileEditor />
     },
     house: {
       title: "房子資訊",
@@ -186,7 +178,7 @@ function DrawerDetailShell({ title, subtitle, children }) {
   const navigate = useNavigate();
   return (
     <div className="page drawer-detail-page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>{title}</h1>
         <p>{subtitle}</p>
@@ -201,6 +193,55 @@ function InfoCard({ rows }) {
     <section className="settings-card demo-detail-card">
       {rows.map(([label, value]) => <p key={label}><strong>{label}</strong><span>{value}</span></p>)}
     </section>
+  );
+}
+
+function ProfileEditor() {
+  const [profile, setProfile] = useState({
+    avatar: "我",
+    name: "我",
+    email: "user@example.com",
+    phone: "0912-345-678"
+  });
+
+  const updateProfile = (field, value) => {
+    setProfile((current) => ({ ...current, [field]: value }));
+  };
+
+  return (
+    <>
+      <section className="detail-card profile-edit-card">
+        <div className="profile-edit-head">
+          <span className="drawer-avatar profile-preview-avatar">{profile.avatar || profile.name.slice(0, 1) || "我"}</span>
+          <div>
+            <h2>{profile.name || "未命名使用者"}</h2>
+            <p>管理者 ・ 目前群組：我家</p>
+          </div>
+        </div>
+        <label className="profile-field">
+          <span>頭像顯示文字</span>
+          <input value={profile.avatar} maxLength={2} onChange={(event) => updateProfile("avatar", event.target.value)} />
+        </label>
+        <label className="profile-field">
+          <span>使用者名稱</span>
+          <input value={profile.name} onChange={(event) => updateProfile("name", event.target.value)} />
+        </label>
+        <label className="profile-field">
+          <span>電子信箱</span>
+          <input type="email" value={profile.email} onChange={(event) => updateProfile("email", event.target.value)} />
+        </label>
+        <label className="profile-field">
+          <span>手機號碼</span>
+          <input value={profile.phone} onChange={(event) => updateProfile("phone", event.target.value)} />
+        </label>
+        <button className="primary-action save-item-action" onClick={() => window.alert("個人資訊已更新。")}>儲存個人資訊</button>
+      </section>
+      <InfoCard rows={[
+        ["身分角色", "管理者"],
+        ["所屬群組", "我家"],
+        ["建立帳號日期", "2026-06-01"]
+      ]} />
+    </>
   );
 }
 

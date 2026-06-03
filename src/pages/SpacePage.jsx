@@ -64,7 +64,6 @@ export default function SpacePage({ items, focusId, onAdd, onOpenItem, onFocusIt
         <Plus size={20} />
         新增物品
       </button>
-      <RiskReminderSection items={items} onFocusItem={onFocusItem} onOpenItem={onOpenItem} />
     </div>
   );
 }
@@ -77,10 +76,29 @@ function FloorMap({ items, focusId, onOpenItem, onStartCheck, onOpenRecords }) {
     if (focusId) setSelectedId(focusId);
   }, [focusId]);
 
+  useEffect(() => {
+    if (!selectedId) return undefined;
+
+    const handlePagePointerDown = (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(".device-popup") || target.closest(".device-marker")) return;
+      setSelectedId(null);
+      setMoveMode(false);
+    };
+
+    document.addEventListener("pointerdown", handlePagePointerDown, true);
+    return () => document.removeEventListener("pointerdown", handlePagePointerDown, true);
+  }, [selectedId]);
+
   const selectedItem = items.find((item) => item.id === selectedId);
+  const clearSelection = () => {
+    setSelectedId(null);
+    setMoveMode(false);
+  };
 
   return (
-    <div className={`floor-map ${moveMode ? "move-mode" : ""}`}>
+    <div className={`floor-map ${moveMode ? "move-mode" : ""}`} onClick={clearSelection}>
       {rooms.map((room) => <span className={`room ${room.className}`} key={room.key}>{room.key}</span>)}
       {items.map((item) => (
         <DeviceMarker
@@ -112,7 +130,10 @@ function DeviceMarker({ item, focused, onClick }) {
     <button
       className={`device-marker ${statusClass(item.status)} ${focused ? "focused" : ""}`}
       style={{ left: `${position.x}%`, top: `${position.y}%` }}
-      onClick={onClick}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
       aria-label={`${item.name}，${statusLabel(item.status)}`}
     >
       <Icon size={15} />
@@ -122,7 +143,7 @@ function DeviceMarker({ item, focused, onClick }) {
 
 function DevicePopup({ item, moveMode, onOpen, onStartCheck, onMove, onRecords }) {
   return (
-    <article className={`device-popup ${statusClass(item.status)}`}>
+    <article className={`device-popup ${statusClass(item.status)}`} onClick={(event) => event.stopPropagation()}>
       <strong>{item.name}</strong>
       <p>{item.location}</p>
       <dl>

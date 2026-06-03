@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { statusConfig } from "../data/items.js";
 
 function MiniLocationMap({ item }) {
@@ -46,7 +47,7 @@ export function ItemHistoryPage({ items }) {
   if (!item) {
     return (
       <div className="page">
-        <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+        <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
         <header className="page-title">
           <h1>找不到紀錄</h1>
         </header>
@@ -56,7 +57,7 @@ export function ItemHistoryPage({ items }) {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>{item.name}紀錄</h1>
         <p>查看此物品過去的維護紀錄。</p>
@@ -86,7 +87,7 @@ export default function ItemDetailPage({ items }) {
   if (!item) {
     return (
       <div className="page detail-page">
-        <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+        <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
         <header className="page-title">
           <h1>找不到物品</h1>
           <p>這筆物品資料可能已被移除。</p>
@@ -99,7 +100,7 @@ export default function ItemDetailPage({ items }) {
 
   return (
     <div className="page detail-page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="detail-header">
         <span className={`detail-status ${config.className}`}>{config.label}</span>
         <h1>{item.name}</h1>
@@ -121,9 +122,14 @@ export default function ItemDetailPage({ items }) {
         <h2>風險原因</h2>
         <p>{item.riskDescription || item.riskReason}</p>
       </section>
-      <button className="primary-action save-item-action" onClick={() => navigate(`/items/${item.id}/records`)}>
-        查看紀錄
-      </button>
+      <div className="detail-action-row">
+        <button className="primary-action" onClick={() => navigate(`/check/${item.id}`)}>
+          開始檢查
+        </button>
+        <button className="outline-action" onClick={() => navigate(`/items/${item.id}/records`)}>
+          查看紀錄
+        </button>
+      </div>
     </div>
   );
 }

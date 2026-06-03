@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { guideCatalog, maintenancePendingSummary, statusConfig } from "../data/items.js";
 
 const categoryNames = ["瓦斯安全", "消防安全", "用電安全", "急救健康", "生活耗材", "租屋設備"];
@@ -44,7 +45,7 @@ export function RiskListPage({ items, onViewLocation, onOpenItem, onStartCheck }
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>待處理任務</h1>
         <p>依風險程度排序，優先處理高風險項目。</p>
@@ -92,7 +93,7 @@ export function CheckReportPage({ items }) {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>檢查</h1>
         <p>{item.name} ・ {item.location}</p>
@@ -101,7 +102,6 @@ export function CheckReportPage({ items }) {
         <h2>目前位置確認</h2>
         <p>目前位置：{item.location}</p>
         <div className="two-action-row">
-          <button className="outline-action" onClick={() => window.alert("已確認目前位置正確。")}>位置正確</button>
           <button className="outline-action" onClick={() => navigate(`/space?focus=${item.id}`)}>移動位置</button>
         </div>
       </section>
@@ -156,7 +156,7 @@ export function CheckReportPage({ items }) {
   );
 }
 
-export function MaintenanceCategoryPage({ items, onOpenItem, onViewLocation }) {
+export function MaintenanceCategoryPage({ items, onOpenItem, onViewLocation, recordsOnly = false }) {
   const navigate = useNavigate();
   const { category } = useParams();
   const name = decodeURIComponent(category || "");
@@ -169,11 +169,58 @@ export function MaintenanceCategoryPage({ items, onOpenItem, onViewLocation }) {
     item.location,
     item.history?.[0] || "尚未建立紀錄",
     item.nextCheckDate
-  ])).sort((a, b) => (statusPriority[a[1]] ?? 4) - (statusPriority[b[1]] ?? 4));
+  ])).filter((row) => row[1] !== "正常").sort((a, b) => (statusPriority[a[1]] ?? 4) - (statusPriority[b[1]] ?? 4));
+  const historyRows = items
+    .filter((item) => item.category === name)
+    .flatMap((item) => (item.history || [])
+      .filter((entry) => !entry.includes("尚未建立"))
+      .map((entry, index) => {
+        const date = entry.match(/\d{4}-\d{2}-\d{2}/)?.[0] || item.lastCheckDate || "";
+        return {
+          id: `${item.id}-${date}-${index}`,
+          item,
+          date,
+          title: entry.replace(/^\d{4}-\d{2}-\d{2}\s*/, ""),
+          owner: item.owner || "我"
+        };
+      }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  if (recordsOnly) {
+    return (
+      <div className="page">
+        <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
+        <header className="page-title">
+          <h1>{name}</h1>
+          <p>查看此分類過往的檢查/維修紀錄。</p>
+        </header>
+        <div className="check-list">
+          {historyRows.map((record) => (
+            <article className="detail-card history-record-card" key={record.id}>
+              <strong>{record.date}：{record.title}</strong>
+              <dl className="location-data stacked-data">
+                <div><dt>物品</dt><dd>{record.item.name}</dd></div>
+                <div><dt>位置</dt><dd>{record.item.location}</dd></div>
+                <div><dt>負責人</dt><dd>{record.owner}</dd></div>
+                <div><dt>備註</dt><dd>{record.item.riskReason || "例行檢查紀錄"}</dd></div>
+              </dl>
+              <button className="outline-action" onClick={() => onOpenItem(record.item.id)}>查看物品</button>
+            </article>
+          ))}
+          {historyRows.length === 0 && (
+            <article className="detail-card">
+              <h2>尚無紀錄</h2>
+              <p>此分類目前還沒有過往檢查/維修紀錄。</p>
+            </article>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>{name}</h1>
         <p>查看此分類的物品狀態、最近紀錄與下次檢查。</p>
@@ -204,8 +251,6 @@ export function MaintenanceCategoryPage({ items, onOpenItem, onViewLocation }) {
               </div>
               <div className="check-actions">
                 <button onClick={() => item && onOpenItem(item.id)}>查看詳情</button>
-                <button onClick={() => item ? navigate(`/check/${item.id}`) : navigate("/records")}>新增紀錄</button>
-                <button onClick={() => item && onViewLocation(item.id)}>查看位置</button>
               </div>
             </article>
           );
@@ -222,7 +267,7 @@ export function GuideDetailPage() {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>{item.name}</h1>
         <p>{item.category} ・ 建議每 {item.days} 天檢查</p>
@@ -248,41 +293,27 @@ export function GuideDetailPage() {
 export function SettingsDetailPage() {
   const navigate = useNavigate();
   const { section } = useParams();
-  const [showLeave, setShowLeave] = useState(section === "leave-group");
 
   const content = {
-    profile: ["個人資料", ["使用者名稱：我", "電子信箱：user@example.com", "目前群組：我家", "身分：管理者", "通知語言：繁體中文"]],
-    notifications: ["通知設定", ["提醒時間：上午 9:00", "提醒頻率：每週", "是否重複提醒：是", "提醒方式：App 通知與 Email", "安靜時段：22:00 - 08:00"]],
-    group: ["群組資料", ["群組名稱：我家", "群組類型：家庭", "成員數量：3 人", "你的身分：管理者", "我：管理者，負責瓦斯安全、消防安全", "媽媽：成員，負責急救箱、藥品", "室友 A：成員，負責延長線、租屋設備"]],
-    "new-group": ["新增群組", ["群組名稱", "群組類型：家庭、租屋、合租、照護家庭", "啟用共同提醒：是", "允許成員新增物品：是"]],
-    "join-group": ["加入群組", ["輸入邀請碼", "掃描 QR Code", "從邀請連結加入"]],
-    "switch-group": ["切換群組", ["我家：目前使用中，高風險 3 項", "宿舍 305：高風險 1 項，待補資料 2 項", "租屋處：高風險 0 項，待檢查 4 項"]],
-    "leave-group": ["離開群組", ["你是唯一管理者，請先轉移管理權限後再離開。"]],
-    logout: ["登出", ["Demo 模式不會真的登出。"]]
-  }[section || "profile"] || ["設定", ["Demo 頁面"]];
+    account: ["帳號設定", ["使用者名稱：我", "頭像顯示：我", "登入方式：Email", "電子信箱：user@example.com", "手機號碼：0912-345-678"]],
+    notifications: ["通知設定", ["高風險提醒：開啟", "即將到期提醒：開啟", "群組任務提醒：開啟", "提醒時間：上午 9:00", "安靜時段：22:00 - 08:00"]],
+    group: ["群組設定", ["目前群組：我家", "成員新增物品權限：需管理者允許", "邀請連結有效期限：7 天", "可查看所有紀錄：管理者與成員", "刪除紀錄權限：僅管理者"]],
+    "safety-cycle": ["安全週期設定", ["瓦斯安全：每 180 天", "消防安全：每 180 天", "用電安全：每 90 天", "急救健康：每 90 天", "生活耗材：每 180 天", "租屋設備：每 180 天"]],
+    display: ["顯示設定", ["語言：繁體中文", "主題：系統預設", "字體大小：標準", "清單密度：標準"]],
+    data: ["資料設定", ["匯出紀錄：CSV / PDF", "清除快取：保留雲端資料", "刪除資料：需二次確認", "備份狀態：每日自動同步"]],
+    privacy: ["隱私與權限", ["照片權限：允許用於物品紀錄", "通知權限：允許高風險提醒", "資料使用：僅用於安全管理", "位置資訊：僅使用手動填寫的場域位置"]]
+  }[section || "account"] || ["設定", ["Demo 頁面"]];
 
   return (
     <div className="page">
-      <button className="back-button" onClick={() => navigate(-1)}>← 返回</button>
+      <button className="back-button" onClick={() => navigate(-1)} aria-label="返回"><ArrowLeft size={20} /></button>
       <header className="page-title">
         <h1>{content[0]}</h1>
-        <p>此頁為可操作 Demo 的設定內容。</p>
+        <p>此頁放置會影響 App 行為的偏好與規則。</p>
       </header>
       <section className="settings-card demo-detail-card">
         {content[1].map((line) => <p key={line}>{line}</p>)}
       </section>
-      {section === "leave-group" && (
-        <button className="primary-action save-item-action" onClick={() => setShowLeave(true)}>確認離開群組</button>
-      )}
-      {showLeave && (
-        <div className="modal-backdrop">
-          <article className="modal-card">
-            <h2>無法離開群組</h2>
-            <p>請先轉移管理權限後再離開。</p>
-            <button className="primary-action" onClick={() => setShowLeave(false)}>我知道了</button>
-          </article>
-        </div>
-      )}
     </div>
   );
 }
